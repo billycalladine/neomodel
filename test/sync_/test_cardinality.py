@@ -1,4 +1,5 @@
 import io
+import re
 from test._async_compat import mark_sync_test
 from unittest.mock import patch
 
@@ -121,7 +122,7 @@ def test_cardinality_zero_or_one():
 
     error_message = str(exc_info.value)
     assert (
-        f"Node already has zero or one relationship in a outgoing direction of type HAS_SCREWDRIVER on node ({m.element_id}) of class 'Monkey'. Use reconnect() to replace the existing relationship."
+        f"Node already has zero or one relationship in an outgoing direction of type HAS_SCREWDRIVER on node ({m.element_id}) of class 'Monkey'. Use reconnect() to replace the existing relationship."
         == error_message
     )
 
@@ -200,11 +201,9 @@ def test_cardinality_one():
     with raises(AttemptedCardinalityViolation) as exc_info:
         m.toothbrush.connect(x)
 
-    error_message = str(exc_info.value)
-    assert (
-        f"Node already has one relationship in a outgoing direction of type HAS_TOOTHBRUSH on node ({m.element_id}) of class 'Monkey'. Use reconnect() to replace the existing relationship."
-        == error_message
-    )
+    relationship_manager_error = f"one relationship in an outgoing direction of type HAS_TOOTHBRUSH on node ({m.element_id}) of class 'Monkey'"
+    error_message = f"Node already has {relationship_manager_error}. Use reconnect() to replace the existing relationship."
+    assert str(exc_info.value) == error_message
 
     with raises(AttemptedCardinalityViolation):
         m.toothbrush.disconnect(b)
@@ -223,7 +222,10 @@ def test_cardinality_one():
     """
     )
     with raises(
-        CardinalityViolation, match=r"CardinalityViolation: Expected: .*, got: 2."
+        CardinalityViolation,
+        match=re.escape(
+            f"CardinalityViolation: Expected: {relationship_manager_error}, got: 2."
+        ),
     ):
         m.toothbrush.all()
 
@@ -332,6 +334,7 @@ def test_bidirectional_cardinality_validation():
         assert assistant in manager2.assistant.all()
 
     console_output = stream.getvalue()
+    # assert 'test' == console_output
     assert "Cardinality violation detected" in console_output
     assert "Soft check is enabled so the relationship will be created" in console_output
     assert "strict check will be enabled by default in version 6.0" in console_output

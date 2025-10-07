@@ -69,9 +69,9 @@ class RelationshipManager(object):
     def __str__(self) -> str:
         direction = "either"
         if self.definition["direction"] == OUTGOING:
-            direction = "a outgoing"
+            direction = "an outgoing"
         elif self.definition["direction"] == INCOMING:
-            direction = "a incoming"
+            direction = "an incoming"
 
         return f"{self.description} in {direction} direction of type {self.definition['relation_type']} on node ({self.source.element_id}) of class '{self.source_class.__name__}'"
 
